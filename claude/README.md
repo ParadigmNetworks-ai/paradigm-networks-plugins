@@ -166,7 +166,7 @@ you sign in again in the browser. Your organization's admins can also end
 your login, for example if a laptop is lost. In both cases your next prompt
 is blocked with a message, and your browser opens so you can sign in again.
 
-The Claude Code plugin has its own login, separate from the Cursor plugin's:
+The Claude Code plugin has its own login, separate from the Grok Build (formerly Cursor) plugin's:
 logging in to one doesn't log in the other.
 
 ## What's in the plugin
