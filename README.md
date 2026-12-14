@@ -8,24 +8,24 @@ organization's security policy.
 
 | Tool | Plugin | Folder |
 | --- | --- | --- |
-| Cursor | Paradigm Networks | [`cursor/`](cursor/) |
+| Grok Build (formerly Cursor) | Paradigm Networks | [`cursor/`](cursor/) |
 | Claude Code | Paradigm Networks | [`claude/`](claude/) |
 
 Each plugin's own README covers what it does, how to install it, what data it
 sends and its limitations.
 
-## Quick start (Cursor)
+## Quick start (Grok Build)
 
 > A Paradigm Networks account is required. New to Paradigm Networks?
 > [Sign up](https://signup.paradigmnetworks.ai/signup).
 
-Install from the Cursor Marketplace:
+Install from the Grok Build Marketplace:
 
 ```
 /add-plugin paradigm-networks
 ```
 
-Cursor Team and Enterprise admins can also import this repository as a private
+Grok Build Team and Enterprise admins can also import this repository as a private
 marketplace (**Dashboard → Customize → Add Marketplace → Import from GitHub**)
 and make the plugin **Default On** or **Required** for their team. See
 [`cursor/README.md`](cursor/README.md) for the full steps.
