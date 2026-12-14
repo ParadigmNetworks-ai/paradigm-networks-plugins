@@ -72,6 +72,7 @@ env:
     claude/runtime/pn-plugin=ec614440eace0ccc4a95398ce3f46cb6282b7393cc15f4e97fc9c14c00f9d17c
     cursor/runtime/pn-plugin=bd4df2aaf4c659937a28c0edd580537f1c37682a544fe9bcbdec12fe0621fddb
     cursor/runtime/verify.ps1=a6b9ffea5eed044f36e9047e139e99484df81aaf164537bac3852075326351e9
+    cursor/runtime/verify.ps1=15f58e8b64bfe0e7a7ccb04fbd8d05b0b094a371a37f5cf755f39d9cd9787782
     cursor/scripts/run-hook.cmd=c4749a2e8713266602586861df0bffa8503b1ac276736168e3e02998f60d08f1
     .gitattributes=9565ac2ed6b889bb3634706874f63cdc66ac410d94f82eb6117cc73d4470a71d
     claude/.gitattributes=9708ad2302511a06e86dc4cfdfacbeaef8eaa2fb15e7dce00ea7323c8ce21703
@@ -90,12 +91,15 @@ env:
     claude/skills/paradigmnetworks-login/SKILL.md=375061750fc1043894eb17291ec8ec120fe5c2c8a514edcd33fca2ced1290df0
     claude/skills/paradigmnetworks-logout/SKILL.md=fb9a649a11e78f6b53c0ee16bb1826fe660fb46e4dfdb9f33df129662e6674c0
     cursor/skills/paradigmnetworks-login/SKILL.md=17c8e4340a5aec877a27c4318385e7acf6ed0d3803a599497e8fea77d6b38639
+    cursor/skills/paradigmnetworks-login/SKILL.md=f21e7a382ccf34ce9b8f0831d53d68fc542a23c86591fbfc7e1ca74b9f5586a5
     cursor/skills/paradigmnetworks-logout/SKILL.md=29e2f807d51e6a606ee8a62b1355e17ce3aad9e8a84da43e200519a2e0b00afe
     cursor/rules/pn-login-check.mdc=0f2fb6cbda068924fd9986fef5e362e0ccc8297304ed27a56efe5af46bf7c5a7
     claude/.claude-plugin/plugin.json=e3a2c5cea4724ba4832bc3c315171a0d1114c4ac1f8c523d05c1ee4ef4bd8c58
     cursor/.cursor-plugin/plugin.json=4ddc85cc1daf38d7d896d7e37c852dcd3cb95b0f56fc28734830ff19265bde7e
+    cursor/.cursor-plugin/plugin.json=fd2512688b1dc92200d1c8a8fe48d9209c16083efee8948355ea6c0c2627cc33
     .claude-plugin/marketplace.json=0e5d4e08513f1a25605f2afa1ca3fc3a86df9fc95756828000b0f5684eb978ea
     .cursor-plugin/marketplace.json=65fe416a87e6c4910dba1a8fd67e92f34cf04767c02c1eba58c30beca62979ea
+    .cursor-plugin/marketplace.json=9e986d1a560b0bd3d5220165e46e30d9f9286a13d5d29fd52b50f37438a175f4
 
 jobs:
   verify:
@@ -434,7 +438,10 @@ jobs:
     # nothing: an immutable release can't take new files. A version already
     # promoted is left alone. Uses this job's own token: it creates no tag.
     needs: [verify, launchers]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # always(): launchers needs tag, which is skipped on main, and without a
+    # status function GitHub skips a job when anything it depends on, even
+    # indirectly, was skipped. So this job checks its own needs instead.
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && needs.launchers.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
