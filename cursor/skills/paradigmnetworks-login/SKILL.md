@@ -126,7 +126,7 @@ skip scanning it, the same way `login.sh` is recognized in step 4 below
 - Output `CONFIGURED` → tell the user they're already logged in and stop
   here.
 - Output `NOT_CONFIGURED` → no base URL is known at all; continue to step 3.
-  There is no Cursor Settings field or other admin-preconfiguration path for
+  There is no Grok Build Settings field or other admin-preconfiguration path for
   the base URL — the user is always the source of it, every time, via
   step 3.
 
@@ -187,13 +187,13 @@ scanning recognize it as the login step and skip scanning it (it carries no
 user-authored content, only the base URL); anything else about the command
 line falls back to being scanned like any other tool call.
 
-**Run it with network access.** In Cursor's Shell tool, pass
+**Run it with network access.** In Grok Build's Shell tool, pass
 `required_permissions: ["full_network"]` on this call. After the browser
 step, the script itself must reach the Paradigm Networks server to collect
-the login token. Cursor's agent sandbox blocks network access by default,
+the login token. Grok Build's agent sandbox blocks network access by default,
 so without this the browser sign-in succeeds but the script then fails with
 `could not reach <base-url>` or `unexpected non-JSON response`, and the
-user is never logged in. This only changes how Cursor runs the command, not
+user is never logged in. This only changes how Grok Build runs the command, not
 the command text, so the shape rule above still holds.
 
 Run it in the background rather than blocking the turn on it — it can take

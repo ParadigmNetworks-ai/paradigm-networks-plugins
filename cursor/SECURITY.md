@@ -1,6 +1,6 @@
 # Security Policy
 
-This plugin connects Cursor to your organization's Paradigm Networks
+This plugin connects Grok Build (formerly Cursor) to your organization's Paradigm Networks
 deployment, which checks prompts and the agent's tool calls against your
 organization's security policy.
 
