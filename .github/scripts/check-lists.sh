@@ -4,9 +4,10 @@
 #
 # Usage: .github/scripts/check-lists.sh <tree> <version>
 #
-# Each list must name exactly the six builds of <version>
+# The plugins are claude and cursor, and devin and antigravity when their
+# folder is in the tree. Each list must name exactly the six builds of <version>
 # (pn-plugin-<version>-<os>-<arch>, the names the launchers look up and the
-# GitHub Release gives them), the same in both lists, and every other file the
+# GitHub Release gives them), the same in every list, and every other file the
 # plugin ships, by path, with nothing missing or extra; every file's hash must
 # match. The builds aren't in the tree: check-release.sh checks them against
 # the GitHub Release. The plugin folder may hold only regular files and
@@ -51,7 +52,14 @@ want_builds="$(for t in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64 window
   echo "pn-plugin-$version-$t"
 done | LC_ALL=C sort)"
 
-for plugin in claude cursor; do
+# The plugins in this tree: claude and cursor always, devin and antigravity
+# when their folder is here (releases before them don't have it).
+plugins=(claude cursor)
+for p in devin antigravity; do
+  [[ -e "$tree/$p" || -L "$tree/$p" ]] && plugins+=("$p")
+done
+
+for plugin in "${plugins[@]}"; do
   dir="$tree/$plugin"
   for d in "$dir" "$dir/runtime"; do
     [[ -d "$d" && ! -L "$d" ]] || die "${d#"$tree"/}/ is missing, or is a symlink: a plugin folder must be a real folder"
@@ -90,5 +98,7 @@ for plugin in claude cursor; do
 done
 
 builds() { awk -v v="pn-plugin-$version-" 'index($2, v) == 1' "$tree/$1/runtime/SHA256SUMS" | LC_ALL=C sort; }
-[[ "$(builds claude)" == "$(builds cursor)" ]] || die "claude/runtime/SHA256SUMS and cursor/runtime/SHA256SUMS list different builds"
-echo "Both lists name the same builds."
+for plugin in "${plugins[@]}"; do
+  [[ "$(builds claude)" == "$(builds "$plugin")" ]] || die "claude/runtime/SHA256SUMS and $plugin/runtime/SHA256SUMS list different builds"
+done
+echo "Every list (${plugins[*]}) names the same builds."
