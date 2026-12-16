@@ -2,6 +2,11 @@
 
 What's new in the Paradigm Networks plugins, newest first.
 
+## v0.1.4, 2026-12-14
+
+- Cursor is now called Grok Build, and the plugin's messages, skills and documentation use the
+  new name. Nothing changes in how the plugin is installed or works.
+
 ## v0.1.3, 2026-11-25
 
 - Tool calls are now blocked when the plugin's program is missing or has been changed, or when

@@ -1,6 +1,9 @@
-# Paradigm Networks for Cursor
+# Paradigm Networks for Grok Build
 
-Paradigm Networks checks what happens in your Cursor sessions against your
+Grok Build is the new name of Cursor. Everything here works the same
+whichever name your copy shows.
+
+Paradigm Networks checks what happens in your Grok Build sessions against your
 organization's security policy. It catches things like destructive commands
 or unsafe code before they go through.
 
@@ -25,9 +28,9 @@ Blocked actions are denied with a message explaining why.
 
 ## Install
 
-### From the Cursor Marketplace
+### From the Grok Build Marketplace
 
-Search for **Paradigm Networks** in the Cursor Marketplace, or run:
+Search for **Paradigm Networks** in the Grok Build Marketplace, or run:
 
 ```
 /add-plugin paradigm-networks
@@ -35,11 +38,11 @@ Search for **Paradigm Networks** in the Cursor Marketplace, or run:
 
 ### For team admins
 
-Cursor Team and Enterprise admins can also import this repo as a private
+Grok Build Team and Enterprise admins can also import this repo as a private
 marketplace and make the plugin **Default On** or **Required**, so teammates
 get it automatically:
 
-1. In the Cursor dashboard, go to **Dashboard → Customize**.
+1. In the Grok Build dashboard, go to **Dashboard → Customize**.
 2. Under **Browse Marketplaces**, click **Add Marketplace**, then choose
    **Import from Github**.
 3. Enter this repo's URL: `https://github.com/ParadigmNetworks-ai/paradigm-networks-plugins`.
@@ -107,10 +110,10 @@ The plugin checks it as it would a download.
 
 ## Log in (one time per machine)
 
-The first time you use Cursor after installing, you'll be asked for your
+The first time you use Grok Build after installing, you'll be asked for your
 organization's Paradigm Networks URL, which must start with `https://`.
 Confirm, and your browser opens to sign
-you in. Nothing to copy or paste. Cursor remembers the login on this machine.
+you in. Nothing to copy or paste. Grok Build remembers the login on this machine.
 
 To switch organizations, ask the agent to log in again. It replaces the old
 login. To sign out, ask the agent to log out (the **paradigmnetworks-logout**
@@ -196,7 +199,7 @@ If something doesn't work, see [Troubleshooting](#troubleshooting).
 ## Settings
 
 The defaults suit most users. These environment variables change them; they
-must be set in the environment Cursor is started from.
+must be set in the environment Grok Build is started from.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
@@ -209,7 +212,7 @@ must be set in the environment Cursor is started from.
 
 ## Troubleshooting
 
-- Check **Cursor Settings → Hooks**, or the Hooks output channel, to see
+- Check **Grok Build Settings → Hooks**, or the Hooks output channel, to see
   whether the hooks ran.
 - The plugin logs to `~/.paradigm-networks/`. When reporting a problem,
   attach `audit.jsonl` (one line per allow/deny decision) and the log for
@@ -226,7 +229,7 @@ must be set in the environment Cursor is started from.
   `~/.paradigm-networks/bin` (`%LOCALAPPDATA%\ParadigmNetworks\bin` on
   Windows): ask your administrator to allow it.
 - If the browser sign-in finishes but the agent says the login failed with
-  `could not reach` or `unexpected non-JSON response`, Cursor's sandbox
+  `could not reach` or `unexpected non-JSON response`, Grok Build's sandbox
   blocked the login's network access. Run the login command the agent shows
   in your own terminal.
 
@@ -234,7 +237,7 @@ must be set in the environment Cursor is started from.
 
 1. Ask the agent to log out first (the **paradigmnetworks-logout** skill): it revokes the login on
    the server and removes it from this machine.
-2. Remove the plugin from Cursor (the plugin's page in the marketplace, or its folder under
+2. Remove the plugin from Grok Build (the plugin's page in the marketplace, or its folder under
    `~/.cursor/plugins/local` if you copied it there).
 3. Delete the plugin's program and, optionally, the local logs: the files in
    `~/.paradigm-networks` (`%USERPROFILE%\.paradigm-networks` on Windows), but not its
@@ -246,7 +249,7 @@ must be set in the environment Cursor is started from.
 
 - **What is scanned.** Every prompt and every agent tool call (file edits,
   shell commands, MCP tools) is checked before it runs. The contents of
-  changed files are checked only for edits made with Cursor's Write tool,
+  changed files are checked only for edits made with Grok Build's Write tool,
   and for `git push`, `git commit` and `gh pr create` run by the agent. A
   file changed by a shell command (e.g. `sed -i`) is checked as a command,
   but its resulting contents are not.
@@ -258,8 +261,8 @@ must be set in the environment Cursor is started from.
   log in. It also means someone who can block this machine's network access
   to Paradigm Networks can disable prompt checks, while tool calls stay
   blocked.
-- **If a check itself fails** (it crashes or exceeds Cursor's time limit),
-  Cursor blocks the prompt or tool call.
+- **If a check itself fails** (it crashes or exceeds Grok Build's time limit),
+  Grok Build blocks the prompt or tool call.
 
 ## Support
 

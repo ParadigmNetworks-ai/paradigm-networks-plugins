@@ -156,7 +156,7 @@ if ((Test-Path -LiteralPath $sig -PathType Leaf) -or $RequireSignature) {
 }
 
 # ─── the cache ────────────────────────────────────────────────────────────────
-if (-not $env:LOCALAPPDATA) { Fail "there's no home folder to keep its program in" 1 "Start Cursor with LOCALAPPDATA set, or ask your administrator." }
+if (-not $env:LOCALAPPDATA) { Fail "there's no home folder to keep its program in" 1 "Start Grok Build with LOCALAPPDATA set, or ask your administrator." }
 $base = Join-Path $env:LOCALAPPDATA "ParadigmNetworks"
 $binDir = Join-Path $base "bin"
 $cache = Join-Path $binDir $version
