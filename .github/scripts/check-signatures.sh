@@ -6,9 +6,10 @@
 # Usage: RELEASE_KEYS="<sha256> ..." .github/scripts/check-signatures.sh <tree>
 #
 # Fails unless:
-#   - every key in claude/runtime/pn-plugin, cursor/runtime/pn-plugin and
-#     cursor/runtime/verify.ps1 is a pinned key, so no release can ship a key of
-#     its own;
+#   - every key in each plugin's runtime/pn-plugin and runtime/verify.ps1
+#     (claude and cursor, and devin and antigravity when their folder is in
+#     the tree; claude has no verify.ps1) is a pinned key, so no release can
+#     ship a key of its own;
 #   - each plugin's runtime/SHA256SUMS.sig verifies with a pinned key in that
 #     plugin's launcher.
 # A new key is pinned by a reviewed change to this repository's workflows,
@@ -64,7 +65,14 @@ split() {
   awk -v b="$b" -v e="$e" 'NR < b || NR > e' "$file" >"$tmp/$name.rest"
 }
 
-for plugin in claude cursor; do
+# The plugins in this tree: claude and cursor always, devin and antigravity
+# when their folder is here (releases before them don't have it).
+plugins=(claude cursor)
+for p in devin antigravity; do
+  [[ -e "$tree/$p" || -L "$tree/$p" ]] && plugins+=("$p")
+done
+
+for plugin in "${plugins[@]}"; do
   launcher="$tree/$plugin/runtime/pn-plugin"
   split "$launcher" "$plugin"
 
@@ -111,25 +119,28 @@ for plugin in claude cursor; do
   echo "$plugin: signed with a pinned release key."
 done
 
-# verify.ps1 carries the same keys as X and Y coordinates, in its block.
-ps1="$tree/cursor/runtime/verify.ps1"
-split "$ps1" ps1
-# The block is exactly: $ReleaseKeys = @( , one @{ X = "…"; Y = "…" } line per
-# key, and ).
-awk -v pair='^[[:space:]]*@\\{[[:space:]]*X[[:space:]]*=[[:space:]]*"[0-9a-fA-F]{64}"[[:space:]]*;[[:space:]]*Y[[:space:]]*=[[:space:]]*"[0-9a-fA-F]{64}"[[:space:]]*}[[:space:]]*,?[[:space:]]*$' '
-  { sub(/\r$/, "") }
-  NR == 1 { if ($0 !~ /^\$ReleaseKeys[[:space:]]*=[[:space:]]*@\([[:space:]]*$/) exit 1; next }
-  closed { exit 1 }
-  /^[[:space:]]*\)[[:space:]]*$/ { closed = 1; next }
-  $0 !~ pair { exit 1 }
-  END { if (!closed) exit 1 }' "$tmp/ps1.block" ||
-  die "cursor/runtime/verify.ps1: its pn-release-signing keys block must be only \$ReleaseKeys = @( , one @{ X = \"…\"; Y = \"…\" } line per key, and )"
-pairs="$(grep -oiE 'X[[:space:]]*=[[:space:]]*"[0-9a-f]{64}"[[:space:]]*;[[:space:]]*Y[[:space:]]*=[[:space:]]*"[0-9a-f]{64}"' "$tmp/ps1.block" |
-  sed -E 's/[^"]*"([0-9a-fA-F]{64})"[^"]*"([0-9a-fA-F]{64})"/\1\2/' | tr 'A-F' 'a-f')" || true
-[[ -n "$pairs" ]] || die "cursor/runtime/verify.ps1 carries no release key"
-while read -r xy; do
-  printf '%s04%s' "$spki_header" "$xy" | xxd -r -p >"$tmp/key.der"
-  fp="$(fingerprint "$tmp/key.der")"
-  pinned "$fp" || die "cursor/runtime/verify.ps1 carries a release key that isn't pinned (SHA-256 $fp)"
-done <<<"$pairs"
+# Each verify.ps1 carries the same keys as X and Y coordinates, in its block.
+for plugin in "${plugins[@]}"; do
+  [[ "$plugin" == claude ]] && continue
+  rel="$plugin/runtime/verify.ps1"
+  split "$tree/$rel" ps1
+  # The block is exactly: $ReleaseKeys = @( , one @{ X = "…"; Y = "…" } line per
+  # key, and ).
+  awk -v pair='^[[:space:]]*@\\{[[:space:]]*X[[:space:]]*=[[:space:]]*"[0-9a-fA-F]{64}"[[:space:]]*;[[:space:]]*Y[[:space:]]*=[[:space:]]*"[0-9a-fA-F]{64}"[[:space:]]*}[[:space:]]*,?[[:space:]]*$' '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 !~ /^\$ReleaseKeys[[:space:]]*=[[:space:]]*@\([[:space:]]*$/) exit 1; next }
+    closed { exit 1 }
+    /^[[:space:]]*\)[[:space:]]*$/ { closed = 1; next }
+    $0 !~ pair { exit 1 }
+    END { if (!closed) exit 1 }' "$tmp/ps1.block" ||
+    die "$rel: its pn-release-signing keys block must be only \$ReleaseKeys = @( , one @{ X = \"…\"; Y = \"…\" } line per key, and )"
+  pairs="$(grep -oiE 'X[[:space:]]*=[[:space:]]*"[0-9a-f]{64}"[[:space:]]*;[[:space:]]*Y[[:space:]]*=[[:space:]]*"[0-9a-f]{64}"' "$tmp/ps1.block" |
+    sed -E 's/[^"]*"([0-9a-fA-F]{64})"[^"]*"([0-9a-fA-F]{64})"/\1\2/' | tr 'A-F' 'a-f')" || true
+  [[ -n "$pairs" ]] || die "$rel carries no release key"
+  while read -r xy; do
+    printf '%s04%s' "$spki_header" "$xy" | xxd -r -p >"$tmp/key.der"
+    fp="$(fingerprint "$tmp/key.der")"
+    pinned "$fp" || die "$rel carries a release key that isn't pinned (SHA-256 $fp)"
+  done <<<"$pairs"
+done
 echo "Every key the launchers carry is pinned."
