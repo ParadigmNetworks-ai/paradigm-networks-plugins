@@ -8,17 +8,23 @@
 # Usage: LAUNCHER_CODE="<path>=<sha256> ..." .github/scripts/check-code.sh <tree>
 #        .github/scripts/check-code.sh --print <tree>
 #
+# The plugins: claude and cursor, which every release has, and devin and
+# antigravity, checked whenever their folder is in the tree (releases before
+# them don't have it; a tree that has the folder must have every file below).
+#
 # The files (files= below):
-#   - the checks: claude/runtime/pn-plugin, cursor/runtime/pn-plugin,
-#     cursor/runtime/verify.ps1 and cursor/scripts/run-hook.cmd;
+#   - the checks: <plugin>/runtime/pn-plugin, and for every plugin but
+#     claude (Git Bash runs its sh launcher on Windows) runtime/verify.ps1
+#     and scripts/run-hook.cmd;
 #   - what starts them or the build: claude/hooks/hooks.json,
-#     cursor/hooks/hooks.json, claude/scripts/*.sh, cursor/scripts/*.sh and
-#     cursor/scripts/{login,logout,check-configured}.ps1;
+#     cursor/hooks/hooks.json, devin/hooks.json, antigravity/hooks.json,
+#     <plugin>/scripts/*.sh and, but for claude,
+#     scripts/{login,logout,check-configured}.ps1;
 #   - the manifests, which say which hooks file, MCP/LSP servers, commands
-#     and agents the plugin brings: claude/.claude-plugin/plugin.json,
-#     cursor/.cursor-plugin/plugin.json, and the marketplaces
-#     .claude-plugin/marketplace.json and .cursor-plugin/marketplace.json
-#     (which say where each plugin comes from);
+#     and agents the plugin brings: <plugin>/.<plugin>-plugin/plugin.json,
+#     and the marketplaces .claude-plugin/marketplace.json and
+#     .cursor-plugin/marketplace.json (which say where each plugin comes
+#     from; Devin and Antigravity install from the plugin folder);
 #   - what the agent loads as instructions, outside the tool-call hook (a
 #     Claude skill can run shell commands as it loads): every
 #     skills/<name>/SKILL.md and cursor/rules/pn-login-check.mdc.
@@ -45,7 +51,7 @@
 # .gitattributes that checks a launcher out with CRLF on Windows, ...) fails
 # here, whatever it looks like.
 #
-# Nothing else may ship in claude/, cursor/, .claude-plugin/ or
+# Nothing else may ship in the plugin folders, .claude-plugin/ or
 # .cursor-plugin/ but the allowed kinds below (allowed()): LICENSE,
 # README.md, SECURITY.md, cursor/.gitignore, assets/*.png,
 # and the signed lists in runtime/ (the builds aren't in the plugins: they're
@@ -112,31 +118,49 @@ else
   sum=(shasum -a 256)
 fi
 
+# The plugins in this tree: claude and cursor always, devin and antigravity
+# when their folder is here (see the top).
+plugins=(claude cursor)
+for p in devin antigravity; do
+  [[ -e "$tree/$p" || -L "$tree/$p" ]] && plugins+=("$p")
+done
+
 # The checks, with a keys block (but run-hook.cmd) and a require-signature
 # switch; the files hashed as they are; the manifests, with their version.
-checks=(claude/runtime/pn-plugin cursor/runtime/pn-plugin cursor/runtime/verify.ps1 cursor/scripts/run-hook.cmd)
+checks=(claude/runtime/pn-plugin)
 plain=(
   .gitattributes
   claude/.gitattributes
-  cursor/.gitattributes
   claude/hooks/hooks.json
   claude/scripts/check-configured.sh
   claude/scripts/login.sh
   claude/scripts/logout.sh
-  cursor/hooks/hooks.json
-  cursor/scripts/check-configured.ps1
-  cursor/scripts/check-configured.sh
-  cursor/scripts/login.ps1
-  cursor/scripts/login.sh
-  cursor/scripts/logout.ps1
-  cursor/scripts/logout.sh
   claude/skills/paradigmnetworks-login/SKILL.md
   claude/skills/paradigmnetworks-logout/SKILL.md
-  cursor/skills/paradigmnetworks-login/SKILL.md
-  cursor/skills/paradigmnetworks-logout/SKILL.md
-  cursor/rules/pn-login-check.mdc
 )
-manifests=(claude/.claude-plugin/plugin.json cursor/.cursor-plugin/plugin.json)
+manifests=(claude/.claude-plugin/plugin.json)
+for p in "${plugins[@]}"; do
+  [[ "$p" == claude ]] && continue
+  checks+=("$p/runtime/pn-plugin" "$p/runtime/verify.ps1" "$p/scripts/run-hook.cmd")
+  # Cursor's hooks file is in hooks/; Devin and Antigravity read it from the
+  # plugin folder.
+  hooks="$p/hooks.json"
+  [[ "$p" == cursor ]] && hooks=cursor/hooks/hooks.json
+  plain+=(
+    "$p/.gitattributes"
+    "$hooks"
+    "$p/scripts/check-configured.ps1"
+    "$p/scripts/check-configured.sh"
+    "$p/scripts/login.ps1"
+    "$p/scripts/login.sh"
+    "$p/scripts/logout.ps1"
+    "$p/scripts/logout.sh"
+    "$p/skills/paradigmnetworks-login/SKILL.md"
+    "$p/skills/paradigmnetworks-logout/SKILL.md"
+  )
+  manifests+=("$p/.$p-plugin/plugin.json")
+done
+plain+=(cursor/rules/pn-login-check.mdc)
 marketplaces=(.claude-plugin/marketplace.json .cursor-plugin/marketplace.json)
 files=("${checks[@]}" "${plain[@]}" "${manifests[@]}" "${marketplaces[@]}")
 begin='# BEGIN pn-release-signing keys'
@@ -150,9 +174,9 @@ semver='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
 # shellcheck disable=SC2016 # PowerShell's $, literally
 switch() {
   case "$1" in
-    claude/runtime/pn-plugin | cursor/runtime/pn-plugin) off='require_signature=0' on='require_signature=1' ;;
-    cursor/runtime/verify.ps1) off='$RequireSignature = $false' on='$RequireSignature = $true' ;;
-    cursor/scripts/run-hook.cmd) off='set "PN_REQUIRE_SIGNATURE=0"' on='set "PN_REQUIRE_SIGNATURE=1"' ;;
+    */runtime/pn-plugin) off='require_signature=0' on='require_signature=1' ;;
+    */runtime/verify.ps1) off='$RequireSignature = $false' on='$RequireSignature = $true' ;;
+    */scripts/run-hook.cmd) off='set "PN_REQUIRE_SIGNATURE=0"' on='set "PN_REQUIRE_SIGNATURE=1"' ;;
     *) die "no require-signature switch known for $1" ;;
   esac
 }
@@ -171,7 +195,7 @@ one_of() {
 # These kinds start nothing: text, images and the lists with their
 # signatures. Not a build: the plugins ship none.
 allowed() {
-  local p='(claude|cursor)/'
+  local p='(claude|cursor|devin|antigravity)/'
   [[ "$1" =~ ^${p}(LICENSE|README\.md|SECURITY\.md)$ ||
     "$1" == cursor/.gitignore ||
     "$1" =~ ^${p}assets/[A-Za-z0-9._-]+\.png$ ||
@@ -225,7 +249,7 @@ normalize() {
     die "$rel doesn't require a signature ($on)"
   fi
 
-  if [[ "$rel" != cursor/scripts/run-hook.cmd ]]; then
+  if [[ "$rel" != */scripts/run-hook.cmd ]]; then
     [[ "$(count "$begin" "$file")" == 1 && "$(count "$end" "$file")" == 1 ]] ||
       die "$rel must have exactly one pn-release-signing keys block"
     b="$(grep -nxF -- "$begin" "$file" | cut -d: -f1)"
@@ -247,8 +271,9 @@ hash_of() { normalize "$1" | "${sum[@]}" | cut -c1-64; }
 # A hook, script, manifest, server config or launcher added without a pin
 # would load or run unchecked: everything in the plugin folders and the
 # marketplace folders must be one of the files, or an allowed kind.
-for d in claude cursor .claude-plugin .cursor-plugin; do
-  [[ -d "$tree/$d" && ! -L "$tree/$d" ]] || die "$d/ is missing, or isn't a real folder"
+folders=("${plugins[@]/#/$tree/}" "$tree/.claude-plugin" "$tree/.cursor-plugin")
+for d in "${folders[@]}"; do
+  [[ -d "$d" && ! -L "$d" ]] || die "${d#"$tree"/}/ is missing, or isn't a real folder"
 done
 while IFS= read -r -d '' f; do
   rel="${f#"$tree"/}"
@@ -256,7 +281,7 @@ while IFS= read -r -d '' f; do
   one_of "$rel" "${files[@]}" && continue
   allowed "$rel" && continue
   die "$rel isn't one of the files check-code.sh pins, nor a kind of file a plugin may ship (a .mcp.json, .lsp.json, settings.json, command, agent, hook or script would load or run unchecked): if it's needed, add it to files= and LAUNCHER_CODE"
-done < <(find "$tree/claude" "$tree/cursor" "$tree/.claude-plugin" "$tree/.cursor-plugin" ! -type d -print0)
+done < <(find "${folders[@]}" ! -type d -print0)
 
 if ((print)); then
   echo "  LAUNCHER_CODE: >-"
@@ -299,4 +324,4 @@ for rel in "${files[@]}"; do
     die "$rel isn't the code this workflow pins (LAUNCHER_CODE, $n pin(s); normalized SHA-256 $h): a change to it needs its new pin in a reviewed public CI change first."
   echo "$rel: pinned code."
 done
-echo "The launchers, verify.ps1, run-hook.cmd, the hooks, the login scripts, the skills and rules, and the plugin and marketplace manifests are the pinned code, apart from their keys, require-signature switch and version; nothing else in the plugins can load or run."
+echo "The launchers, verify.ps1, run-hook.cmd, the hooks, the login scripts, the skills and rules, and the plugin and marketplace manifests of ${plugins[*]} are the pinned code, apart from their keys, require-signature switch and version; nothing else in the plugins can load or run."
