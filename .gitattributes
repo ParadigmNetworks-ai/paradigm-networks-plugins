@@ -19,11 +19,15 @@ go.sum text eol=lf
 # Windows would break their #! line under Git Bash
 claude/runtime/pn-plugin text eol=lf
 cursor/runtime/pn-plugin text eol=lf
+devin/runtime/pn-plugin text eol=lf
+antigravity/runtime/pn-plugin text eol=lf
 
 # Each plugin's list of builds and its signatures: checked byte for byte, so
 # a CRLF checkout would break them
 claude/runtime/SHA256SUMS* binary
 cursor/runtime/SHA256SUMS* binary
+devin/runtime/SHA256SUMS* binary
+antigravity/runtime/SHA256SUMS* binary
 
 # YAML files
 *.yml text eol=lf

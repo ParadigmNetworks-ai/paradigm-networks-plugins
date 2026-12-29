@@ -21,8 +21,8 @@ esac
 # Runs the pn-plugin build for this machine, telling it where the plugin is
 # installed. Every hook and script goes through here, except Cursor's on
 # Windows: scripts/run-hook.cmd and the .ps1 scripts check and run the .exe
-# themselves. Both plugins' copies of this file differ only in host and
-# manifest.
+# themselves. Every plugin's copy of this file (claude, cursor, devin,
+# antigravity) differs only in host and manifest.
 #
 # The plugin root is worked out with cd + pwd, the logical path the agent
 # sees, so the scripts directory pn-plugin reports matches the one the agent
@@ -132,6 +132,24 @@ say() {
       # Cursor's session start takes only context; like pn-plugin's on macOS
       # and Linux, it ends with a newline.
       printf '{"additional_context": "%s%s\\n"}\n' "$2" "$scripts_line" ;;
+    # Devin and Antigravity get only the fields each was seen to act on, so
+    # their allows carry no notice for the user.
+    devin:allow-tool|devin:allow-prompt|antigravity:allow-prompt)
+      echo '{}' ;;
+    devin:deny-tool)
+      printf '{"decision": "block", "reason": "%s"}\n' "$3" ;;
+    devin:deny-prompt)
+      printf '{"decision": "block", "reason": "%s"}\n' "$2" ;;
+    devin:notice)
+      printf '{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s%s"}}\n' "$2" "$scripts_line" ;;
+    antigravity:allow-tool)
+      printf '{"decision": "allow", "reason": "%s"}\n' "$2" ;;
+    antigravity:deny-tool)
+      printf '{"decision": "deny", "reason": "%s"}\n' "$3" ;;
+    antigravity:deny-prompt)
+      printf '{"injectSteps": [{"errorMessage": {"userMessage": "%s"}}], "terminationBehavior": "terminate"}\n' "$2" ;;
+    antigravity:notice)
+      printf '{"injectSteps": [{"systemMessage": {"systemMessage": "%s%s"}}]}\n' "$2" "$scripts_line" ;;
     *)
       echo '{}' ;;
   esac

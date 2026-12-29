@@ -2,6 +2,13 @@
 
 What's new in the Paradigm Networks plugins, newest first.
 
+## v0.1.5, 2026-12-29
+
+- New plugins for Devin (the Devin CLI and Devin Desktop) and Google Antigravity (the app, the
+  `agy` CLI and the IDE extensions). Like the Claude Code and Grok Build plugins, each checks your
+  prompts and the agent's tool calls against your organization's Paradigm Networks policy,
+  records them in Code Chain, and signs in through your browser.
+
 ## v0.1.4, 2026-12-14
 
 - Cursor is now called Grok Build, and the plugin's messages, skills and documentation use the

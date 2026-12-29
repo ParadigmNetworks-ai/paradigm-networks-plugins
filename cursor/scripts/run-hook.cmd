@@ -48,6 +48,11 @@ rem command's output when the command's path and arguments are quoted.
 
 rem 1 once releases are signed by the release workflow.
 set "PN_REQUIRE_SIGNATURE=1"
+rem Which agent this copy is for (pn-plugin's --host) and its manifest. Every
+rem plugin's copy of this file (cursor, devin, antigravity) differs only in
+rem these two lines.
+set "PN_HOST=cursor"
+set "PN_MANIFEST=.cursor-plugin\plugin.json"
 
 set "PN_PLUGIN_ROOT=%~dp0.."
 set "PN_ARCH=amd64"
@@ -78,7 +83,7 @@ if not defined PN_TMP set "PN_WHY=there's no temporary folder for its checks"
 
 rem The top-level "version" line of plugin.json: two-space indent.
 set "PN_RAW=,"
-if not defined PN_WHY "%PN_SYS%\findstr.exe" /B /R /C:"  .version.:" "%PN_PLUGIN_ROOT%\.cursor-plugin\plugin.json" >"%PN_TMP%\v" 2>nul
+if not defined PN_WHY "%PN_SYS%\findstr.exe" /B /R /C:"  .version.:" "%PN_PLUGIN_ROOT%\%PN_MANIFEST%" >"%PN_TMP%\v" 2>nul
 set "PN_GOT="
 if not defined PN_WHY for /f "usebackq tokens=2 delims=:" %%v in ("%PN_TMP%\v") do if not defined PN_GOT set "PN_GOT=1" & set "PN_RAW=%%v"
 rem A leading x keeps the variable defined while it's trimmed.
@@ -201,13 +206,14 @@ if defined PN_TMP rd /s /q "%PN_TMP%" >nul 2>&1
 rem Not "& exit /b": the copy is removed once it's done. pn-plugin's
 rem background runs have started from it by then, and a copy that's still
 rem running can't be removed: a later run removes it (above).
-if not defined PN_WHY "%PN_RUN%\pn-plugin.exe" hook "%~1" --host cursor %2 %3 %4 %5 %6 %7 %8 %9
+if not defined PN_WHY "%PN_RUN%\pn-plugin.exe" hook "%~1" --host %PN_HOST% %2 %3 %4 %5 %6 %7 %8 %9
 if not defined PN_WHY set "PN_RC=%ERRORLEVEL%"
 if defined PN_RUN rd /s /q "%PN_RUN%" >nul 2>&1
 if not defined PN_WHY exit /b %PN_RC%
 
 rem The check failed. Read the payload so the agent isn't left writing to a
-rem closed pipe, then reply in Cursor's format.
+rem closed pipe, then reply in this agent's format (pn-plugin's internal/host).
+rem Devin and Antigravity get only the fields each acts on.
 "%PN_SYS%\findstr.exe" "^" >nul 2>&1
 set "PN_WHAT=Paradigm Networks couldn't check its program on this machine: %PN_WHY%"
 if not defined PN_FIX set "PN_FIX=Reinstall the Paradigm Networks plugin, or ask your administrator."
@@ -224,19 +230,29 @@ if /I "%~1"=="check-prompt" set "PN_HOOK=prompt"
 if /I "%~1"=="prompt" set "PN_HOOK=prompt"
 if /I "%~1"=="check-session" set "PN_HOOK=session"
 if /I "%~1"=="session-start" set "PN_HOOK=session"
-if "%PN_HOOK%-%PN_TOOLS%"=="tool-deny" echo {"permission": "deny", "user_message": "%PN_WHAT%. Tool calls are blocked until this is fixed. %PN_FIX%", "agent_message": "%PN_WHAT%. Tool calls are blocked until this is fixed. Tell the user: %PN_FIX%"}& exit /b 0
-if "%PN_HOOK%-%PN_TOOLS%"=="tool-allow" echo {"permission": "allow", "user_message": "%PN_WHAT%. This tool call was allowed without a policy check."}& exit /b 0
-if "%PN_HOOK%-%PN_PROMPTS%"=="prompt-deny" echo {"continue": false, "user_message": "%PN_WHAT%. %PN_FIX%"}& exit /b 0
-if "%PN_HOOK%-%PN_PROMPTS%"=="prompt-allow" echo {"continue": true, "user_message": "%PN_WHAT%, so this prompt was not checked. %PN_FIX%"}& exit /b 0
-rem Cursor's session start takes only context, which always ends with the
-rem scripts directory: the login and logout skills read it. Backslashes are
+if "%PN_HOST%-%PN_HOOK%-%PN_TOOLS%"=="cursor-tool-deny" echo {"permission": "deny", "user_message": "%PN_WHAT%. Tool calls are blocked until this is fixed. %PN_FIX%", "agent_message": "%PN_WHAT%. Tool calls are blocked until this is fixed. Tell the user: %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_TOOLS%"=="cursor-tool-allow" echo {"permission": "allow", "user_message": "%PN_WHAT%. This tool call was allowed without a policy check."}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_PROMPTS%"=="cursor-prompt-deny" echo {"continue": false, "user_message": "%PN_WHAT%. %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_PROMPTS%"=="cursor-prompt-allow" echo {"continue": true, "user_message": "%PN_WHAT%, so this prompt was not checked. %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_TOOLS%"=="devin-tool-deny" echo {"decision": "block", "reason": "%PN_WHAT%. Tool calls are blocked until this is fixed. Tell the user: %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_PROMPTS%"=="devin-prompt-deny" echo {"decision": "block", "reason": "%PN_WHAT%. %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_TOOLS%"=="antigravity-tool-deny" echo {"decision": "deny", "reason": "%PN_WHAT%. Tool calls are blocked until this is fixed. Tell the user: %PN_FIX%"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_TOOLS%"=="antigravity-tool-allow" echo {"decision": "allow", "reason": "%PN_WHAT%. This tool call was allowed without a policy check."}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%-%PN_PROMPTS%"=="antigravity-prompt-deny" echo {"injectSteps": [{"errorMessage": {"userMessage": "%PN_WHAT%. %PN_FIX%"}}], "terminationBehavior": "terminate"}& exit /b 0
+if "%PN_HOOK%"=="tool" echo {}& exit /b 0
+if "%PN_HOOK%"=="prompt" echo {}& exit /b 0
+rem The session start context always ends with the scripts directory: the
+rem login and logout skills read it. Backslashes are
 rem escaped for JSON; delayed expansion puts the path in after the line is
 rem read, so an ampersand or parenthesis in it can't break the line.
 set "PN_SCRIPTS=%~dp0"
 set "PN_SCRIPTS=%PN_SCRIPTS:~0,-1%"
 set "PN_SCRIPTS=%PN_SCRIPTS:\=\\%"
 setlocal EnableDelayedExpansion
-if "%PN_HOOK%-%PN_TOOLS%"=="session-deny" echo {"additional_context": "!PN_WHAT!. Tool calls are blocked until this is fixed. !PN_FIX!\n\nParadigm Networks plugin scripts directory: !PN_SCRIPTS!"}& exit /b 0
-if "%PN_HOOK%-%PN_TOOLS%"=="session-allow" echo {"additional_context": "!PN_WHAT!, so tool calls are NOT checked against your organization's policy. !PN_FIX!\n\nParadigm Networks plugin scripts directory: !PN_SCRIPTS!"}& exit /b 0
+set "PN_NOTE=!PN_WHAT!. Tool calls are blocked until this is fixed. !PN_FIX!"
+if "%PN_TOOLS%"=="allow" set "PN_NOTE=!PN_WHAT!, so tool calls are NOT checked against your organization's policy. !PN_FIX!"
+if "%PN_HOST%-%PN_HOOK%"=="cursor-session" echo {"additional_context": "!PN_NOTE!\n\nParadigm Networks plugin scripts directory: !PN_SCRIPTS!"}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%"=="devin-session" echo {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "!PN_NOTE!\n\nParadigm Networks plugin scripts directory: !PN_SCRIPTS!"}}& exit /b 0
+if "%PN_HOST%-%PN_HOOK%"=="antigravity-session" echo {"injectSteps": [{"systemMessage": {"systemMessage": "!PN_NOTE!\n\nParadigm Networks plugin scripts directory: !PN_SCRIPTS!"}}]}& exit /b 0
 echo {}
 exit /b 0

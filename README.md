@@ -10,6 +10,8 @@ organization's security policy.
 | --- | --- | --- |
 | Grok Build (formerly Cursor) | Paradigm Networks | [`cursor/`](cursor/) |
 | Claude Code | Paradigm Networks | [`claude/`](claude/) |
+| Devin (CLI and Desktop) | Paradigm Networks | [`devin/`](devin/) |
+| Google Antigravity (app and `agy` CLI) | Paradigm Networks | [`antigravity/`](antigravity/) |
 
 Each plugin's own README covers what it does, how to install it, what data it
 sends and its limitations.
@@ -49,6 +51,39 @@ it you only get a new version, including security fixes, when you update by hand
 Admins can roll it out to their organization through Claude Code's managed
 settings. See [`claude/README.md`](claude/README.md) for the full steps.
 
+## Quick start (Devin)
+
+> A Paradigm Networks account is required. New to Paradigm Networks?
+> [Sign up](https://signup.paradigmnetworks.ai/signup).
+
+Install the plugin for the Devin CLI and Devin Desktop, in a terminal:
+
+```
+devin plugins install ParadigmNetworks-ai/paradigm-networks-plugins#devin
+```
+
+Then start a new session and send any message: the agent offers to log you in.
+See [`devin/README.md`](devin/README.md) for installing it from Devin Desktop or
+for your whole organization.
+
+## Quick start (Antigravity)
+
+> A Paradigm Networks account is required. New to Paradigm Networks?
+> [Sign up](https://signup.paradigmnetworks.ai/signup).
+
+Copy the plugin's folder to where the Antigravity app and the `agy` CLI look
+for plugins (macOS and Linux; see [`antigravity/README.md`](antigravity/README.md)
+for Windows):
+
+```
+git clone --depth 1 https://github.com/ParadigmNetworks-ai/paradigm-networks-plugins.git /tmp/paradigm-networks-plugins
+mkdir -p ~/.gemini/config/plugins
+cp -R /tmp/paradigm-networks-plugins/antigravity ~/.gemini/config/plugins/paradigm-networks
+```
+
+Then restart Antigravity, or start a new `agy` session, and send any message:
+the agent offers to log you in.
+
 ## Verifying a release
 
 Every release is built from a reviewed commit in Paradigm Networks' source
@@ -70,7 +105,8 @@ reaches this repository. You can check what you install:
   built from, so you can rebuild it and compare.
 - **Release pages.** Each version's GitHub Release carries the six builds and
   each plugin's signed list with its signatures (`claude-SHA256SUMS`,
-  `cursor-SHA256SUMS`, each with `.sig` and `.sig.p1363`). A new version is
+  `cursor-SHA256SUMS`, `devin-SHA256SUMS` and `antigravity-SHA256SUMS`, each
+  with `.sig` and `.sig.p1363`). A new version is
   first published as a pre-release for testing, and marked as the latest
   release once it reaches `main`, the branch you install from.
 - **Release signatures.** Each plugin's `runtime/SHA256SUMS` comes with
@@ -100,7 +136,7 @@ reaches this repository. You can check what you install:
 
 - Questions and bugs: plugins@paradigmnetworks.ai, or open an issue on this
   repository.
-- Security issues: see [`cursor/SECURITY.md`](cursor/SECURITY.md) or
+- Security issues: see the plugin's `SECURITY.md`, for example
   [`claude/SECURITY.md`](claude/SECURITY.md). Please don't open a public
   issue.
 

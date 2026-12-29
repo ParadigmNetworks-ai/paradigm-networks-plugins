@@ -1,0 +1,47 @@
+{
+  "paradigm-networks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./scripts/run-hook.cmd check-session",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./scripts/run-hook.cmd check-prompt",
+        "timeout": 250
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/run-hook.cmd check-tool-call",
+            "timeout": 250
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/run-hook.cmd check-tool-call-record",
+            "timeout": 250
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./scripts/run-hook.cmd check-turn-complete",
+        "timeout": 15
+      }
+    ]
+  }
+}
