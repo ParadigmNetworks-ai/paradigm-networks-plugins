@@ -47,6 +47,9 @@ $env:PSModulePath = Join-Path $PSHOME "Modules"
 # PN_REQUIRE_SIGNATURE in scripts/run-hook.cmd and require_signature in
 # runtime/pn-plugin; the launcher tests check they match.
 $RequireSignature = $true
+# This plugin's manifest, for its version. Every plugin's copy of this file
+# (cursor, devin, antigravity) differs only in this line.
+$Manifest = ".cursor-plugin\plugin.json"
 
 # Where the builds are downloaded from: <ReleaseUrl>/v<version>/<build>, which
 # GitHub redirects to its release file host, one of AssetHosts (https, no
@@ -109,7 +112,7 @@ if ($SignatureFile) { $sig = $SignatureFile }
 $onWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 
 try {
-  $version = (Get-Content -LiteralPath (Join-Path $root ".cursor-plugin\plugin.json") -Raw | ConvertFrom-Json).version
+  $version = (Get-Content -LiteralPath (Join-Path $root $Manifest) -Raw | ConvertFrom-Json).version
 } catch {
   Fail "the plugin's version is missing"
 }
@@ -156,7 +159,7 @@ if ((Test-Path -LiteralPath $sig -PathType Leaf) -or $RequireSignature) {
 }
 
 # ─── the cache ────────────────────────────────────────────────────────────────
-if (-not $env:LOCALAPPDATA) { Fail "there's no home folder to keep its program in" 1 "Start Grok Build with LOCALAPPDATA set, or ask your administrator." }
+if (-not $env:LOCALAPPDATA) { Fail "there's no home folder to keep its program in" 1 "Start the agent with LOCALAPPDATA set, or ask your administrator." }
 $base = Join-Path $env:LOCALAPPDATA "ParadigmNetworks"
 $binDir = Join-Path $base "bin"
 $cache = Join-Path $binDir $version
@@ -243,7 +246,7 @@ function Download {
     $l = Get-Item -LiteralPath $lock -Force -ErrorAction SilentlyContinue
     if ($l -and $l.LastWriteTime -lt (Get-Date).AddMinutes(-4)) { Remove-Item -LiteralPath $lock -Recurse -Force -ErrorAction SilentlyContinue; continue }
     # As long as a download may take (30s + 180s, below), within the 250s
-    # Cursor gives the hooks that block.
+    # the plugins give the hooks that block.
     if ($waited -ge 215) { Fail "another download of its program hasn't finished" 4 "Try again in a minute, or ask your administrator." }
     Start-Sleep -Seconds 1
     $waited++

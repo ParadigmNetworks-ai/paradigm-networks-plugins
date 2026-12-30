@@ -1,0 +1,20 @@
+{
+  "name": "paradigm-networks",
+  "description": "Checks prompts, tool calls and git pushes in Devin against your organization's Paradigm Networks security policy, and blocks risky actions like destructive commands or unsafe code. Requires a Paradigm Networks account.",
+  "version": "0.1.5",
+  "author": {
+    "name": "Paradigm Networks",
+    "email": "plugins@paradigmnetworks.ai"
+  },
+  "homepage": "https://github.com/ParadigmNetworks-ai/paradigm-networks-plugins",
+  "repository": "https://github.com/ParadigmNetworks-ai/paradigm-networks-plugins",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "guardrails",
+    "policy",
+    "compliance",
+    "hooks",
+    "ai-governance"
+  ]
+}
